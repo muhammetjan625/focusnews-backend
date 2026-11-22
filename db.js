@@ -1,31 +1,39 @@
 const path = require('path');
+const fs = require('fs');
 const Datastore = require('nedb');
 
+// Render Disk / Railway Volume veya yerel dizin desteği
+const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : __dirname;
+
+if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+}
+
+const dbOlustur = (dosyaAdi) => {
+    return new Datastore({
+        filename: path.join(dataDir, dosyaAdi),
+        autoload: true
+    });
+};
+
 // NeDB Veritabanları
-global.haberVeritabani = new Datastore({
-    filename: path.resolve(__dirname, 'haberler.db'),
-    autoload: true
-});
+global.haberVeritabani = dbOlustur('haberler.db');
+global.rssKaynakVeritabani = dbOlustur('rss_kaynaklar.db');
+global.logVeritabani = dbOlustur('sistem_loglari.db');
+global.discordWebhookVeritabani = dbOlustur('discord_webhooks.db');
 
-global.rssKaynakVeritabani = new Datastore({
-    filename: path.resolve(__dirname, 'rss_kaynaklar.db'),
-    autoload: true
-});
+// Benzersiz (unique) indeksler
+const indeksOlustur = (db, fieldName) => {
+    db.ensureIndex({ fieldName, unique: true }, (err) => {
+        if (err) {
+            console.error(`[NeDB İndeks Hatası - ${fieldName}]:`, err.message);
+        }
+    });
+};
 
-global.logVeritabani = new Datastore({
-    filename: path.resolve(__dirname, 'sistem_loglari.db'),
-    autoload: true
-});
-
-global.discordWebhookVeritabani = new Datastore({
-    filename: path.resolve(__dirname, 'discord_webhooks.db'),
-    autoload: true
-});
-
-// İndeksler
-global.haberVeritabani.ensureIndex({ fieldName: 'link', unique: true });
-global.rssKaynakVeritabani.ensureIndex({ fieldName: 'url', unique: true });
-global.discordWebhookVeritabani.ensureIndex({ fieldName: 'url', unique: true });
+indeksOlustur(global.haberVeritabani, 'link');
+indeksOlustur(global.rssKaynakVeritabani, 'url');
+indeksOlustur(global.discordWebhookVeritabani, 'url');
 
 // Varsayılan RSS Kaynakları
 const varsayilanKaynaklar = [
@@ -47,4 +55,4 @@ const varsayilanKaynaklar = [
     { url: 'https://www.haberturk.com/rss/spor.xml', source: 'Haberturk', category: 'Spor' }
 ];
 
-module.exports = { varsayilanKaynaklar };
+module.exports = { varsayilanKaynaklar, dataDir };
