@@ -5,16 +5,28 @@ const haberleriCekVeKaydet = require('../utils/rssBot');
 const { sistemLogKaydet } = require('../services/logger');
 const { taramaZamanlayicisiniGuncelle } = require('../services/scheduler');
 
+const envWebhooksGetir = () => {
+    const raw = process.env.DISCORD_WEBHOOK_URLS || process.env.DISCORD_WEBHOOK_URL || '';
+    return raw
+        .split(',')
+        .map((u) => u.trim())
+        .filter((u) => u.startsWith('http'));
+};
+
 const aktifWebhooksGetir = () => {
     return new Promise((resolve) => {
         global.discordWebhookVeritabani.find({ aktif: true }, (err, docs) => {
-            if (docs && docs.length > 0) {
-                resolve(docs.map(d => d.url));
-            } else {
-                global.discordWebhookVeritabani.find({}, (errAll, allDocs) => {
-                    resolve(allDocs ? allDocs.map(d => d.url) : []);
-                });
+            if (!err && docs && docs.length > 0) {
+                resolve(docs.map((d) => d.url));
+                return;
             }
+            global.discordWebhookVeritabani.find({}, (errAll, allDocs) => {
+                if (!errAll && allDocs && allDocs.length > 0) {
+                    resolve(allDocs.map((d) => d.url));
+                    return;
+                }
+                resolve(envWebhooksGetir());
+            });
         });
     });
 };
@@ -27,13 +39,19 @@ router.get('/webhooks', (req, res) => {
 });
 
 router.post('/webhook-ekle', (req, res) => {
-    const { isim, url } = req.body;
-    if (!url || !isim) return res.status(400).json({ success: false, error: 'İsim ve URL zorunludur.' });
+    const isim = typeof req.body.isim === 'string' ? req.body.isim.trim() : '';
+    const url = typeof req.body.url === 'string' ? req.body.url.trim() : '';
+
+    if (!url || !isim) {
+        return res.status(400).json({ success: false, error: 'İsim ve URL zorunludur.' });
+    }
 
     const yeniHook = { isim, url, aktif: true, eklenmeTarihi: new Date().toISOString() };
 
     global.discordWebhookVeritabani.insert(yeniHook, (err, doc) => {
-        if (err) return res.status(400).json({ success: false, error: 'Bu webhook zaten kayıtlı.' });
+        if (err) {
+            return res.status(400).json({ success: false, error: err.message || 'Bu webhook zaten kayıtlı.' });
+        }
         sistemLogKaydet('WEBHOOK', `Yeni Discord webhook eklendi: ${isim}`);
         res.json({ success: true, message: 'Webhook eklendi!', webhook: doc });
     });
@@ -55,10 +73,21 @@ router.post('/webhook-test-gonder', async (req, res) => {
     if (!url) return res.status(400).json({ success: false, error: 'Webhook URL gerekli.' });
 
     try {
-        await axios.post(url, {
-            content: '🧪 **MomoNews | Admin Panelinden Canlı Test Mesajı**',
-            embeds: [{ title: 'Bağlantı Başarılı!', description: 'Bu webhook admin panelinden başarıyla test edildi.', color: 65280, timestamp: new Date().toISOString() }]
-        }, { headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' } });
+        await axios.post(
+            url,
+            {
+                content: '🧪 **MomoNews | Admin Panelinden Canlı Test Mesajı**',
+                embeds: [
+                    {
+                        title: 'Bağlantı Başarılı!',
+                        description: 'Bu webhook admin panelinden başarıyla test edildi.',
+                        color: 65280,
+                        timestamp: new Date().toISOString()
+                    }
+                ]
+            },
+            { headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' } }
+        );
         sistemLogKaydet('WEBHOOK_TEST', `Admin panelinden manuel test gönderildi.`);
         res.json({ success: true, message: 'Test mesajı gönderildi!' });
     } catch (err) {
@@ -103,7 +132,7 @@ router.post('/guncelle', (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-    if (req.body.islem === 'rss-tetiketle' || req.body.islem === 'rss-tetikle') {
+    if (req.body.islem === 'rss-tetikle' || req.body.islem === 'rss-tetiketle') {
         global.rssKaynakVeritabani.find({}, async (err, kaynaklar) => {
             if (kaynaklar) await haberleriCekVeKaydet(kaynaklar);
         });
@@ -117,17 +146,17 @@ router.post('/telegram-ozel-mesaj', async (req, res) => {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const channelId = process.env.TELEGRAM_CHANNEL_ID;
 
-    if (!token || !channelId) return res.status(400).json({ success: false, error: "Telegram Token veya Kanal ID tanımlı değil." });
-    if (!mesaj) return res.status(400).json({ success: false, error: "Mesaj içeriği boş olamaz." });
+    if (!token || !channelId) return res.status(400).json({ success: false, error: 'Telegram Token veya Kanal ID tanımlı değil.' });
+    if (!mesaj) return res.status(400).json({ success: false, error: 'Mesaj içeriği boş olamaz.' });
 
     try {
-        let formatliMesaj = baslik ? `📢 *${baslik}*\n\n${mesaj}` : mesaj;
+        const formatliMesaj = baslik ? `📢 *${baslik}*\n\n${mesaj}` : mesaj;
         await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
             chat_id: channelId,
             text: formatliMesaj,
             parse_mode: 'Markdown'
         });
-        res.json({ success: true, message: "Telegram mesajı gönderildi." });
+        res.json({ success: true, message: 'Telegram mesajı gönderildi.' });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }
