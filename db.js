@@ -20,7 +20,7 @@ const dbOlustur = (dosyaAdi) => {
 global.haberVeritabani = dbOlustur('haberler.db');
 global.rssKaynakVeritabani = dbOlustur('rss_kaynaklar.db');
 global.logVeritabani = dbOlustur('sistem_loglari.db');
-global.discordWebhookVeritabani = dbOlustur('discord_webhooks.db');
+global.discordWebhookVeritabani = dbOlustur('webhooks.db');
 
 // Benzersiz (unique) indeksler
 const indeksOlustur = (db, fieldName) => {
