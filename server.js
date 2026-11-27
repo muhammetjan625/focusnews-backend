@@ -42,8 +42,9 @@ const httpsAgent = new https.Agent({
 // ==========================================
 // 🛡️ MİDDLEWARE
 // ==========================================
+app.set('trust proxy', 1);
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '256kb' }));
 
 // Render & Railway Sağlık Kontrolü
 app.get('/health', (req, res) => {
@@ -63,13 +64,11 @@ app.use('/api', apiRoutes);
 app.use('/api/gizli-yonetim', adminRoutes);
 
 // ==========================================
-// ⏱️ BAŞLATMA MİMARİSİ
+// 🚀 SUNUCUYU BAŞLAT VE ZAMANLAYICILARI KUR
 // ==========================================
-taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
-setTimeout(() => renderSistemiBaslat(varsayilanKaynaklar), 2000);
-
-// SUNUCUYU BAŞLAT
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 MomoNews Backend [${PLATFORM}] çalışıyor -> ${API_URL} (Port: ${PORT})`);
     baslatHavaDurumuZamanlayicisi(httpsAgent);
+    taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
+    setTimeout(() => renderSistemiBaslat(varsayilanKaynaklar), 1500);
 });

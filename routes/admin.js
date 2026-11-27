@@ -58,12 +58,13 @@ router.post('/webhook-ekle', (req, res) => {
 });
 
 router.post('/webhook-sil', (req, res) => {
-    const { id } = req.body;
-    if (!id) return res.status(400).json({ success: false, error: 'ID gerekli.' });
+    const { id, url } = req.body;
+    const sorgu = id ? { _id: id } : url ? { url: String(url).trim() } : null;
+    if (!sorgu) return res.status(400).json({ success: false, error: 'ID veya URL gerekli.' });
 
-    global.discordWebhookVeritabani.remove({ _id: id }, {}, (err, numRemoved) => {
+    global.discordWebhookVeritabani.remove(sorgu, {}, (err, numRemoved) => {
         if (err || numRemoved === 0) return res.status(404).json({ success: false, error: 'Webhook bulunamadı.' });
-        sistemLogKaydet('WEBHOOK', `Discord webhook silindi (ID: ${id})`);
+        sistemLogKaydet('WEBHOOK', `Discord webhook silindi (${id || url})`);
         res.json({ success: true, message: 'Webhook silindi.' });
     });
 });
@@ -126,8 +127,15 @@ router.post('/guncelle', (req, res) => {
         global.rssDakikaAraligi = Number(taramaDakika);
         taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
     }
-    if (yeniKaynak && yeniKaynak.url) global.rssKaynakVeritabani.insert(yeniKaynak, () => {});
-    if (silinecekUrl) global.rssKaynakVeritabani.remove({ url: silinecekUrl }, {}, () => {});
+    if (yeniKaynak && yeniKaynak.url) {
+        const formatliKaynak = {
+            ...yeniKaynak,
+            url: String(yeniKaynak.url).trim(),
+            aktif: typeof yeniKaynak.aktif === 'boolean' ? yeniKaynak.aktif : true
+        };
+        global.rssKaynakVeritabani.insert(formatliKaynak, () => {});
+    }
+    if (silinecekUrl) global.rssKaynakVeritabani.remove({ url: String(silinecekUrl).trim() }, {}, () => {});
     res.json({ success: true, message: 'Güncellendi!' });
 });
 
@@ -194,7 +202,9 @@ router.post('/ozel-mesaj-gonder', async (req, res) => {
         for (const url of hedefUrlLer) {
             try {
                 await axios.post(url, embedPayload, { headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' } });
-            } catch (err) {}
+            } catch (err) {
+                console.error('Özel mesaj webhook hatası:', err.message);
+            }
         }
 
         sistemLogKaydet('OZEL_MESAJ', `Özel duyuru gönderildi.`);

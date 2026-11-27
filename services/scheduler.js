@@ -3,28 +3,52 @@ const { sistemLogKaydet } = require('./logger');
 
 global.rssDakikaAraligi = 3;
 let canliTaramaInterval = null;
+let taramaSuruyor = false;
+
+async function guvenliTaramaCalistir(kaynaklar) {
+    if (taramaSuruyor || global.sistemBakimModunda) return;
+    if (!Array.isArray(kaynaklar) || kaynaklar.length === 0) return;
+
+    taramaSuruyor = true;
+    try {
+        await haberleriCekVeKaydet(kaynaklar);
+    } catch (err) {
+        console.error('❌ RSS tarama hatası:', err.message);
+        sistemLogKaydet('RSS_HATA', `Zamanlanmış tarama hatası: ${err.message}`);
+    } finally {
+        taramaSuruyor = false;
+    }
+}
 
 function taramaZamanlayicisiniGuncelle(dakika) {
     if (canliTaramaInterval) clearInterval(canliTaramaInterval);
+    const sureMs = Math.max(0.1, Number(dakika) || 3) * 60 * 1000;
+
     canliTaramaInterval = setInterval(() => {
         global.rssKaynakVeritabani.find({}, async (err, kaynaklar) => {
-            if (kaynaklar && kaynaklar.length > 0) {
-                await haberleriCekVeKaydet(kaynaklar);
+            if (!err && kaynaklar && kaynaklar.length > 0) {
+                await guvenliTaramaCalistir(kaynaklar);
             }
         });
-    }, Number(dakika) * 60 * 1000);
+    }, sureMs);
 }
 
-function renderSistemiBaslat(varsayilanKaynaklar) {
+function renderSistemiBaslat(varsayilanKaynaklar = []) {
     global.discordWebhookVeritabani.count({}, (err, count) => {
-        if (count === 0 && process.env.DISCORD_WEBHOOK_URLS) {
-            const envUrls = process.env.DISCORD_WEBHOOK_URLS.split(',').map(u => u.trim()).filter(Boolean);
+        const hamWebhooklar = process.env.DISCORD_WEBHOOK_URLS || process.env.DISCORD_WEBHOOK_URL || '';
+        if (!err && count === 0 && hamWebhooklar) {
+            const envUrls = hamWebhooklar
+                .split(',')
+                .map((u) => u.trim())
+                .filter((u) => u.startsWith('http'));
+
             const defaultHooks = envUrls.map((url, i) => ({
                 isim: `Discord Kanalı ${i + 1}`,
-                url: url,
+                url,
                 aktif: true,
                 eklenmeTarihi: new Date().toISOString()
             }));
+
             if (defaultHooks.length > 0) {
                 global.discordWebhookVeritabani.insert(defaultHooks, () => {
                     console.log('✅ Varsayılan Discord webhooklar yüklendi.');
@@ -34,9 +58,9 @@ function renderSistemiBaslat(varsayilanKaynaklar) {
     });
 
     global.rssKaynakVeritabani.count({}, (err, count) => {
-        if (count === 0) {
-            global.rssKaynakVeritabani.insert(varsayilanKaynaklar, (err) => {
-                if (!err) {
+        if (!err && count === 0 && Array.isArray(varsayilanKaynaklar) && varsayilanKaynaklar.length > 0) {
+            global.rssKaynakVeritabani.insert(varsayilanKaynaklar, (insertErr) => {
+                if (!insertErr) {
                     console.log('✅ Varsayılan RSS kaynakları DB-ye yazıldı.');
                     ilkTaramayiCalistir();
                 }
@@ -46,13 +70,15 @@ function renderSistemiBaslat(varsayilanKaynaklar) {
             ilkTaramayiCalistir();
         }
     });
+
+    taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
 }
 
 function ilkTaramayiCalistir() {
     global.rssKaynakVeritabani.find({}, async (err, kaynaklar) => {
-        if (kaynaklar && kaynaklar.length > 0) {
-            console.log(`🚀 Railway sunucusu ilk RSS taramasını tetikliyor...`);
-            await haberleriCekVeKaydet(kaynaklar);
+        if (!err && kaynaklar && kaynaklar.length > 0) {
+            console.log('🚀 Sunucu ilk RSS taramasını tetikliyor...');
+            await guvenliTaramaCalistir(kaynaklar);
         }
     });
 }
