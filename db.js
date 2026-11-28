@@ -21,6 +21,7 @@ global.haberVeritabani = dbOlustur('haberler.db');
 global.rssKaynakVeritabani = dbOlustur('rss_kaynaklar.db');
 global.logVeritabani = dbOlustur('sistem_loglari.db');
 global.discordWebhookVeritabani = dbOlustur('webhooks.db');
+global.kullaniciVeritabani = dbOlustur('kullanicilar.db');
 
 // Benzersiz (unique) indeksler
 const indeksOlustur = (db, fieldName) => {
@@ -34,6 +35,7 @@ const indeksOlustur = (db, fieldName) => {
 indeksOlustur(global.haberVeritabani, 'link');
 indeksOlustur(global.rssKaynakVeritabani, 'url');
 indeksOlustur(global.discordWebhookVeritabani, 'url');
+indeksOlustur(global.kullaniciVeritabani, 'kullaniciAdi');
 
 // Güncel ve Aktif RSS Kaynakları
 const varsayilanKaynaklar = [

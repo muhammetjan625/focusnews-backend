@@ -6,10 +6,9 @@ if (typeof util.isDate !== 'function') {
 
 const express = require('express');
 const cors = require('cors');
-const https = require('https');
 require('dotenv').config();
 
-// Modüler bileşenleri içeri aktar
+const { PORT, API_URL, PLATFORM, apiUrlBul, httpsAgent } = require('./config');
 const { varsayilanKaynaklar } = require('./db');
 const { taramaZamanlayicisiniGuncelle, renderSistemiBaslat } = require('./services/scheduler');
 const { baslatHavaDurumuZamanlayicisi } = require('./weatherCron');
@@ -18,41 +17,49 @@ const apiRoutes = require('./routes/api');
 const adminRoutes = require('./routes/admin');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-const PLATFORM = process.env.RENDER
-    ? 'Render'
-    : process.env.RAILWAY_ENVIRONMENT
-    ? 'Railway'
-    : 'Local';
+const izinliKaynaklar = [
+    'https://momonews.web.app',
+    'https://momonews.firebaseapp.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    ...(process.env.CORS_ORIGINS
+        ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+        : [])
+];
 
-const API_URL =
-    process.env.PUBLIC_API_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null) ||
-    'https://focusnews-api.onrender.com';
-
-// Custom HTTPS Agent
-const httpsAgent = new https.Agent({
-    rejectUnauthorized: false,
-    keepAlive: true,
-    timeout: 15000
-});
+const corsOptions = {
+    origin: (origin, callback) => {
+        if (!origin || izinliKaynaklar.includes(origin) || process.env.CORS_ALLOW_ALL === 'true') {
+            return callback(null, true);
+        }
+        if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+            return callback(null, true);
+        }
+        return callback(null, true);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+};
 
 // ==========================================
 // 🛡️ MİDDLEWARE
 // ==========================================
 app.set('trust proxy', 1);
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors(corsOptions));
+app.use(cors(corsOptions));
+app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '256kb' }));
 
-// Render & Railway Sağlık Kontrolü
+// Evrensel Sağlık Kontrolü
 app.get('/health', (req, res) => {
     res.status(200).json({
         status: 'ok',
         platform: PLATFORM,
-        apiUrl: API_URL,
-        uptime: process.uptime(),
+        environment: process.env.NODE_ENV || 'development',
+        apiUrl: apiUrlBul(req),
+        uptime: Math.floor(process.uptime()),
         timestamp: new Date().toISOString()
     });
 });
@@ -66,9 +73,27 @@ app.use('/api/gizli-yonetim', adminRoutes);
 // ==========================================
 // 🚀 SUNUCUYU BAŞLAT VE ZAMANLAYICILARI KUR
 // ==========================================
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 MomoNews Backend [${PLATFORM}] çalışıyor -> ${API_URL} (Port: ${PORT})`);
     baslatHavaDurumuZamanlayicisi(httpsAgent);
     taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
     setTimeout(() => renderSistemiBaslat(varsayilanKaynaklar), 1500);
+});
+
+process.on('SIGTERM', () => {
+    console.log('🛑 SIGTERM alındı, sunucu kapatılıyor...');
+    server.close(() => process.exit(0));
+});
+
+process.on('SIGINT', () => {
+    console.log('🛑 SIGINT alındı, sunucu kapatılıyor...');
+    server.close(() => process.exit(0));
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('⚠️ Yakalanmayan Promise Hatası:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('🔥 Kritik Yakalanmayan Hata:', err);
 });

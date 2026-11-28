@@ -1,29 +1,53 @@
 const https = require('https');
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
-// Render / Railway ortam algılama ve varsayılan API adresi
-const API_URL =
-  process.env.PUBLIC_API_URL ||
-  process.env.RENDER_EXTERNAL_URL ||
-  (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null) ||
-  'https://focusnews-api.onrender.com';
+function platformTespitEt() {
+    if (process.env.SERVER_PLATFORM) return process.env.SERVER_PLATFORM;
+    if (process.env.RENDER) return 'Render';
+    if (process.env.RAILWAY_ENVIRONMENT) return 'Railway';
+    if (process.env.FLY_APP_NAME) return 'Fly.io';
+    if (process.env.KOYEB_SERVICE_NAME) return 'Koyeb';
+    if (process.env.NODE_ENV === 'production') return 'VPS / Custom Server';
+    return 'Local';
+}
 
-const PLATFORM = process.env.RENDER
-  ? 'Render'
-  : process.env.RAILWAY_ENVIRONMENT
-  ? 'Railway'
-  : 'Local';
+function apiUrlBul(req) {
+    if (process.env.PUBLIC_API_URL) {
+        return process.env.PUBLIC_API_URL.replace(/\/+$/, '');
+    }
+    if (process.env.RENDER_EXTERNAL_URL) {
+        return process.env.RENDER_EXTERNAL_URL.replace(/\/+$/, '');
+    }
+    if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+        return `https://${process.env.RAILWAY_PUBLIC_DOMAIN.replace(/\/+$/, '')}`;
+    }
+    if (process.env.FLY_APP_NAME) {
+        return `https://${process.env.FLY_APP_NAME}.fly.dev`;
+    }
+    if (req && typeof req.get === 'function' && req.get('host')) {
+        const proto = req.get('x-forwarded-proto') || req.protocol || 'http';
+        return `${proto}://${req.get('host')}`;
+    }
+    if (process.env.NODE_ENV === 'production') {
+        return 'https://focusnews-api.onrender.com';
+    }
+    return `http://localhost:${PORT}`;
+}
+
+const PLATFORM = platformTespitEt();
+const API_URL = apiUrlBul();
 
 const httpsAgent = new https.Agent({
-  rejectUnauthorized: false,
-  keepAlive: true,
-  timeout: 15000
+    rejectUnauthorized: process.env.ALLOW_INSECURE_TLS === 'true' ? false : true,
+    keepAlive: true,
+    timeout: 15000
 });
 
 module.exports = {
-  PORT,
-  API_URL,
-  PLATFORM,
-  httpsAgent
+    PORT,
+    API_URL,
+    PLATFORM,
+    apiUrlBul,
+    httpsAgent
 };

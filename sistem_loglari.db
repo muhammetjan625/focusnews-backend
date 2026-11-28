@@ -3,28 +3,112 @@
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Haberturk","detay":{"url":"https://www.haberturk.com/rss/dunya.xml","error":"getaddrinfo ENOTFOUND www.haberturk.com"},"tarih":"2026-11-12T07:20:16.331Z","_id":"1SK4DJlHLhrEwswC"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-01T22:54:10.998Z","_id":"3R9xLhGkrMmxKg0O"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/ekonomi_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:15.847Z","_id":"4HROdo7kjbvIoUBM"}
+{"tip":"KAYIT_KOD","mesaj":"Tek kullanımlık kayıt kodu üretildi: momo","detay":{},"tarih":"2026-11-28T18:01:24.141Z","_id":"6ZbiEiK0hkGDvhIG"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=dunya","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-12T07:20:16.569Z","_id":"7XdpozYra4PCtJ2h"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T11:31:38.545Z","_id":"83txm3vFyG4sgRPG"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=guncel","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-12T07:20:16.490Z","_id":"B8GFrDBHWG81E3fk"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:28:38.734Z","_id":"DArb0ArNvfXqt0M5"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/yasam_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:03.116Z","_id":"Fl7bJB5Y4m5GCYxu"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/dunya_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:16.654Z","_id":"JCnGjq9XVADLhVhs"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/bilim_teknoloji_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:16.369Z","_id":"Kf0nHyiKwEUYumls"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-07T21:53:32.232Z","_id":"Lc5tEQtE3Az02h2e"}
+{"tip":"KULLANICI_KAYIT","mesaj":"Yeni kullanıcı kaydı alındı (onay bekliyor): momo","detay":{},"tarih":"2026-11-28T18:01:26.673Z","_id":"RU403Suphri47ooe"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/spor_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:16.081Z","_id":"RhlQMfPgqx0zZXfB"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T14:13:39.232Z","_id":"SKKw7k4Zs7XBq3z4"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Haberturk","detay":{"url":"https://www.haberturk.com/rss/ekonomi.xml","error":"timeout of 15000ms exceeded"},"tarih":"2026-11-01T12:56:33.270Z","_id":"VHuu80cKb4TzPSln"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-01T14:32:26.408Z","_id":"XCV77qZqMEhkzD8i"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T15:07:39.355Z","_id":"Y5QGTC6eycwJF6dO"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=spor","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T11:31:50.614Z","_id":"Y8qWQ8j1jGHzO7fL"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=spor","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-12T07:20:15.432Z","_id":"YX4sdZlSEllefydT"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=spor","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:28:51.881Z","_id":"mZOpa0SKYqy28llz"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TRT Haber","detay":{"url":"https://www.trthaber.com/sondakika_articles.rss","error":"getaddrinfo ENOTFOUND www.trthaber.com"},"tarih":"2026-11-12T07:20:16.212Z","_id":"o1Twk8x4YlgvAF3x"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Haberturk","detay":{"url":"https://www.haberturk.com/rss","error":"getaddrinfo ENOTFOUND www.haberturk.com"},"tarih":"2026-11-12T07:20:15.632Z","_id":"o57H6DIMLkl04fI9"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Haberturk","detay":{"url":"https://www.haberturk.com/rss/ekonomi.xml","error":"getaddrinfo ENOTFOUND www.haberturk.com"},"tarih":"2026-11-12T07:20:16.737Z","_id":"pGUJQZINuyVc4bgz"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T13:37:39.083Z","_id":"rDihK1gQUZzsu9dB"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:31:38.750Z","_id":"rKsYtOb3SVB21Kh0"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-01T22:45:11.059Z","_id":"rxoQ2kHpAbhYrf3Z"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: TechCrunch","detay":{"url":"https://techcrunch.com/feed/","error":"getaddrinfo ENOTFOUND techcrunch.com"},"tarih":"2026-11-12T07:20:16.629Z","_id":"tMQwPldXQ8lDf3oy"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-12T07:19:50.718Z","_id":"vts0c5OKb00GjI98"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T11:31:38.545Z","_id":"83txm3vFyG4sgRPG"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=spor","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T11:31:50.614Z","_id":"Y8qWQ8j1jGHzO7fL"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:28:38.734Z","_id":"DArb0ArNvfXqt0M5"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=spor","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:28:51.881Z","_id":"mZOpa0SKYqy28llz"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:31:38.750Z","_id":"rKsYtOb3SVB21Kh0"}
 {"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T12:46:38.771Z","_id":"xqAdBRHcb6PzJGXZ"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T13:37:39.083Z","_id":"rDihK1gQUZzsu9dB"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T14:13:39.232Z","_id":"SKKw7k4Zs7XBq3z4"}
-{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-27T15:07:39.355Z","_id":"Y5QGTC6eycwJF6dO"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-28T18:06:28.619Z","_id":"rNrVrsrUQ1ziEx9i"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:06:30.723Z","_id":"9GFLdconfx8kdy44"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-11-28T18:06:34.850Z","_id":"5JMBbI1bWnazjTsp"}
+{"tip":"KULLANICI_ONAY","mesaj":"Kullanıcı durumu 'aktif' yapıldı: bR0qCRTh03U7rWKk","detay":{},"tarih":"2026-11-28T18:06:37.014Z","_id":"5FxtNsY2DYMkAhtO"}
+{"tip":"MANUEL_HABER","mesaj":"Yeni haber eklendi ve kanallara iletildi: DENEME HABERİDİR","detay":{},"tarih":"2026-11-28T18:07:46.984Z","_id":"1AWFYymhmS4ONx9X"}
+{"tip":"KULLANICI_ONAY","mesaj":"Kullanıcı durumu 'beklemede' yapıldı: bR0qCRTh03U7rWKk","detay":{},"tarih":"2026-11-28T18:09:38.639Z","_id":"NJ98OAt15zQ5EU5B"}
+{"tip":"KULLANICI_ONAY","mesaj":"Kullanıcı durumu 'aktif' yapıldı: bR0qCRTh03U7rWKk","detay":{},"tarih":"2026-11-28T18:09:39.100Z","_id":"dnYNORoEEGYnG5bd"}
+{"tip":"KAYIT_KOD","mesaj":"Tek kullanımlık kayıt kodu üretildi: momocuk","detay":{},"tarih":"2026-11-28T18:54:06.776Z","_id":"CVB4rjyvWhDw4frA"}
+{"tip":"KULLANICI_KAYIT","mesaj":"Yeni kullanıcı kaydı alındı (onay bekliyor): momocuk","detay":{},"tarih":"2026-11-28T18:54:08.646Z","_id":"fLwMYUUUEH6hnEPr"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:54:14.780Z","_id":"Kl38PNNOFnqBZmnq"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:54:21.927Z","_id":"RwGYBbr7LYk259x2"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:54:25.197Z","_id":"15fv2mvkD5anCuF9"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:54:27.613Z","_id":"25xt0MqsZQUsOMmD"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-11-28T18:54:30.496Z","_id":"eJKX2m6jmpt0NBni"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-11-28T18:54:47.162Z","_id":"jgk3tGfekJbhCwpO"}
+{"tip":"KULLANICI_ONAY","mesaj":"Kullanıcı durumu 'aktif' yapıldı: qAxGtBfBbMl8Yprb","detay":{},"tarih":"2026-11-28T18:54:49.529Z","_id":"cm8Sk8OsGBL5KiNk"}
+{"tip":"KULLANICI_GIRIS","mesaj":"Onaylı kullanıcı giriş yaptı: momocuk","detay":{},"tarih":"2026-11-28T18:54:59.387Z","_id":"fFPSXju4ofq9hiAP"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:55:08.588Z","_id":"t74ms6qpnqIb5AAF"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T18:55:13.113Z","_id":"V8tlqac0HRQbpjtp"}
+{"tip":"KULLANICI_GIRIS","mesaj":"Onaylı kullanıcı giriş yaptı: momocuk","detay":{},"tarih":"2026-11-28T18:59:20.223Z","_id":"MXn57s6RAQhXInXg"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-28T19:24:29.587Z","_id":"zRGYrrAEehHmJczR"}
+{"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-11-28T19:27:44.983Z","_id":"qaKfKu0LGYV2mahN"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-11-28T19:27:49.499Z","_id":"TK1oimiTss0rSKXR"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-28T19:32:19.363Z","_id":"S4P7zujun39GfRHn"}
+{"$$deleted":true,"_id":"0VwvF5w78xKTHY3b"}
+{"$$deleted":true,"_id":"15fv2mvkD5anCuF9"}
+{"$$deleted":true,"_id":"1AWFYymhmS4ONx9X"}
+{"$$deleted":true,"_id":"1F4Nz47HRQ1f7nOX"}
+{"$$deleted":true,"_id":"1SK4DJlHLhrEwswC"}
+{"$$deleted":true,"_id":"25xt0MqsZQUsOMmD"}
+{"$$deleted":true,"_id":"3R9xLhGkrMmxKg0O"}
+{"$$deleted":true,"_id":"4HROdo7kjbvIoUBM"}
+{"$$deleted":true,"_id":"5FxtNsY2DYMkAhtO"}
+{"$$deleted":true,"_id":"5JMBbI1bWnazjTsp"}
+{"$$deleted":true,"_id":"6ZbiEiK0hkGDvhIG"}
+{"$$deleted":true,"_id":"7XdpozYra4PCtJ2h"}
+{"$$deleted":true,"_id":"83txm3vFyG4sgRPG"}
+{"$$deleted":true,"_id":"9GFLdconfx8kdy44"}
+{"$$deleted":true,"_id":"B8GFrDBHWG81E3fk"}
+{"$$deleted":true,"_id":"CVB4rjyvWhDw4frA"}
+{"$$deleted":true,"_id":"DArb0ArNvfXqt0M5"}
+{"$$deleted":true,"_id":"Fl7bJB5Y4m5GCYxu"}
+{"$$deleted":true,"_id":"JCnGjq9XVADLhVhs"}
+{"$$deleted":true,"_id":"Kf0nHyiKwEUYumls"}
+{"$$deleted":true,"_id":"Kl38PNNOFnqBZmnq"}
+{"$$deleted":true,"_id":"Lc5tEQtE3Az02h2e"}
+{"$$deleted":true,"_id":"MXn57s6RAQhXInXg"}
+{"$$deleted":true,"_id":"NJ98OAt15zQ5EU5B"}
+{"$$deleted":true,"_id":"RU403Suphri47ooe"}
+{"$$deleted":true,"_id":"RhlQMfPgqx0zZXfB"}
+{"$$deleted":true,"_id":"RwGYBbr7LYk259x2"}
+{"$$deleted":true,"_id":"S4P7zujun39GfRHn"}
+{"$$deleted":true,"_id":"SKKw7k4Zs7XBq3z4"}
+{"$$deleted":true,"_id":"TK1oimiTss0rSKXR"}
+{"$$deleted":true,"_id":"V8tlqac0HRQbpjtp"}
+{"$$deleted":true,"_id":"VHuu80cKb4TzPSln"}
+{"$$deleted":true,"_id":"XCV77qZqMEhkzD8i"}
+{"$$deleted":true,"_id":"Y5QGTC6eycwJF6dO"}
+{"$$deleted":true,"_id":"Y8qWQ8j1jGHzO7fL"}
+{"$$deleted":true,"_id":"YX4sdZlSEllefydT"}
+{"$$deleted":true,"_id":"cm8Sk8OsGBL5KiNk"}
+{"$$deleted":true,"_id":"dnYNORoEEGYnG5bd"}
+{"$$deleted":true,"_id":"eJKX2m6jmpt0NBni"}
+{"$$deleted":true,"_id":"fFPSXju4ofq9hiAP"}
+{"$$deleted":true,"_id":"fLwMYUUUEH6hnEPr"}
+{"$$deleted":true,"_id":"jgk3tGfekJbhCwpO"}
+{"$$deleted":true,"_id":"mZOpa0SKYqy28llz"}
+{"$$deleted":true,"_id":"o1Twk8x4YlgvAF3x"}
+{"$$deleted":true,"_id":"o57H6DIMLkl04fI9"}
+{"$$deleted":true,"_id":"pGUJQZINuyVc4bgz"}
+{"$$deleted":true,"_id":"qaKfKu0LGYV2mahN"}
+{"$$deleted":true,"_id":"rDihK1gQUZzsu9dB"}
+{"$$deleted":true,"_id":"rKsYtOb3SVB21Kh0"}
+{"$$deleted":true,"_id":"rNrVrsrUQ1ziEx9i"}
+{"$$deleted":true,"_id":"rxoQ2kHpAbhYrf3Z"}
+{"$$deleted":true,"_id":"t74ms6qpnqIb5AAF"}
+{"$$deleted":true,"_id":"tMQwPldXQ8lDf3oy"}
+{"$$deleted":true,"_id":"vts0c5OKb00GjI98"}
+{"$$deleted":true,"_id":"xqAdBRHcb6PzJGXZ"}
+{"$$deleted":true,"_id":"zRGYrrAEehHmJczR"}
+{"tip":"SISTEM","mesaj":"Sistem logları temizlendi.","detay":{},"tarih":"2026-11-28T19:33:45.714Z","_id":"sTMvLEHbotkXoCNV"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-11-28T19:36:19.355Z","_id":"36T0iTuXaafmSaxq"}
