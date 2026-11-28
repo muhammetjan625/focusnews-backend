@@ -1,6 +1,5 @@
 const axios = require('axios');
 
-// Türkiye'nin 81 ili için merkez koordinatları
 const iller = [
   { isim: "Adana", lat: 37.0, lon: 35.32 },
   { isim: "Adıyaman", lat: 37.76, lon: 38.27 },
@@ -85,85 +84,143 @@ const iller = [
   { isim: "Düzce", lat: 40.84, lon: 31.15 }
 ];
 
-async function havaDurumlariniGonderDiscord(httpsAgent) {
-    try {
-        console.log("🌤️ [HAVA CRON] 81 il hava durumu verileri toplanıyor...");
-        
-        // Aktif webhook URL'lerini sistemden güvenli şekilde alıyoruz
-        const webhookUrls = await new Promise((resolve) => {
-            if (global.discordWebhookVeritabani) {
-                global.discordWebhookVeritabani.find({ aktif: true }, (err, docs) => {
-                    if (docs && docs.length > 0) resolve(docs.map(d => d.url));
-                    else {
-                        global.discordWebhookVeritabani.find({}, (errAll, allDocs) => {
-                            resolve(allDocs ? allDocs.map(d => d.url) : []);
-                        });
-                    }
-                });
-            } else {
-                resolve([]);
-            }
-        });
-
-        if (webhookUrls.length === 0) {
-            console.log("⚠️ [HAVA CRON] Kayıtlı Discord webhook bulunamadı, hava durumu gönderilemedi.");
-            return;
-        }
-
-        let raporParcalari = ["🌤️ **MomoNews | 6 Saatlik Türkiye Geneli Hava Durumu Raporu**\n"];
-        let aktifParca = 0;
-
-        for (const il of iller) {
-            try {
-                const res = await axios.get(`https://api.open-meteo.com/v1/forecast?latitude=${il.lat}&longitude=${il.lon}&current_weather=true`, { timeout: 5000 });
-                const sicaklik = Math.round(res.data.current_weather.temperature);
-                const satir = `📍 **${il.isim}**: ${sicaklik}°C\n`;
-
-                // Discord 2000 karakter sınırına takılmamak için parçalara bölüyoruz
-                if (raporParcalari[aktifParca].length + satir.length > 1900) {
-                    raporParcalari.push("");
-                    aktifParca++;
-                }
-                raporParcalari[aktifParca] += satir;
-            } catch (e) {
-                // İstek atılamayan il olursa geç
-            }
-        }
-
-        // Tüm aktif webhook kanallarına parçaları gönderiyoruz
-        for (const url of webhookUrls) {
-            for (const parca of raporParcalari) {
-                try {
-                    await axios.post(url, { content: parca }, {
-                        httpsAgent,
-                        headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' }
-                    });
-                    await new Promise(resolve => setTimeout(resolve, 800)); // Rate limit koruması
-                } catch (err) {
-                    console.error("Hava durumu webhook gönderim hatası:", err.message);
-                }
-            }
-        }
-
-        console.log("✅ [HAVA CRON] 81 il hava durumu raporu Discord kanallarına iletildi.");
-    } catch (err) {
-        console.error("❌ [HAVA CRON] Genel hata:", err.message);
-    }
+function havaDurumuAciklama(code) {
+  if (code === 0) return 'Açık';
+  if ([1, 2].includes(code)) return 'Az Bulutlu';
+  if (code === 3) return 'Bulutlu';
+  if ([45, 48].includes(code)) return 'Sisli';
+  if ([51, 53, 55, 56, 57].includes(code)) return 'Çiseleme';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'Yağmurlu';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Karlı';
+  if ([95, 96, 99].includes(code)) return 'Fırtınalı';
+  return 'Değişken';
 }
+
+function aktifWebhooklariGetir() {
+  return new Promise((resolve) => {
+    const db = global.discordWebhookVeritabani;
+    if (!db || typeof db.find !== 'function') {
+      resolve([]);
+      return;
+    }
+
+    db.find({ aktif: true }, (err, docs) => {
+      if (!err && Array.isArray(docs) && docs.length > 0) {
+        resolve(docs.map((d) => d.url).filter(Boolean));
+        return;
+      }
+      db.find({}, (errAll, allDocs) => {
+        if (errAll || !Array.isArray(allDocs)) {
+          resolve([]);
+          return;
+        }
+        const filtreli = allDocs
+          .filter((d) => d.aktif !== false && d.url)
+          .map((d) => d.url);
+        resolve(filtreli);
+      });
+    });
+  });
+}
+
+async function tekIlGetir(il) {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${il.lat}&longitude=${il.lon}&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul`;
+    const res = await axios.get(url, { timeout: 8000 });
+    const current = res.data?.current;
+    if (!current || typeof current.temperature_2m !== 'number') {
+      return null;
+    }
+    const sicaklik = Math.round(current.temperature_2m);
+    const durum = havaDurumuAciklama(current.weather_code);
+    return `📍 **${il.isim}**: ${sicaklik}°C (${durum})\n`;
+  } catch {
+    return null;
+  }
+}
+
+async function havaDurumlariniGonderDiscord(httpsAgent) {
+  try {
+    console.log('🌤️ [HAVA CRON] 81 il hava durumu verileri toplanıyor...');
+
+    const webhookUrls = await aktifWebhooklariGetir();
+    if (webhookUrls.length === 0) {
+      console.log('⚠️ [HAVA CRON] Kayıtlı aktif Discord webhook bulunamadı.');
+      return;
+    }
+
+    const satirlar = [];
+    const grupBoyutu = 10;
+
+    for (let i = 0; i < iller.length; i += grupBoyutu) {
+      const grup = iller.slice(i, i + grupBoyutu);
+      const sonuclar = await Promise.all(grup.map((il) => tekIlGetir(il)));
+      for (const satir of sonuclar) {
+        if (satir) satirlar.push(satir);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+
+    if (satirlar.length === 0) {
+      console.log('⚠️ [HAVA CRON] Hiçbir il için hava durumu verisi alınamadı.');
+      return;
+    }
+
+    const raporParcalari = ['🌤️ **MomoNews | 6 Saatlik Türkiye Geneli Hava Durumu Raporu**\n'];
+    let aktifParca = 0;
+
+    for (const satir of satirlar) {
+      if (raporParcalari[aktifParca].length + satir.length > 1900) {
+        raporParcalari.push('');
+        aktifParca++;
+      }
+      raporParcalari[aktifParca] += satir;
+    }
+
+    for (const url of webhookUrls) {
+      for (const parca of raporParcalari) {
+        try {
+          await axios.post(
+            url,
+            { content: parca },
+            {
+              httpsAgent,
+              timeout: 10000,
+              headers: {
+                'Content-Type': 'application/json',
+                'User-Agent': 'MomoNewsBot/1.0'
+              }
+            }
+          );
+          await new Promise((resolve) => setTimeout(resolve, 750));
+        } catch (err) {
+          console.error('Hava durumu webhook gönderim hatası:', err.message);
+        }
+      }
+    }
+
+    console.log(`✅ [HAVA CRON] ${satirlar.length}/81 il hava durumu raporu gönderildi.`);
+  } catch (err) {
+    console.error('❌ [HAVA CRON] Genel hata:', err.message);
+  }
+}
+
+let zamanlayiciBaslatildi = false;
 
 function baslatHavaDurumuZamanlayicisi(httpsAgent) {
-    // Sunucu ayağa kalktıktan 10 saniye sonra ilk çalışmayı tetikle
-    setTimeout(() => {
-        havaDurumlariniGonderDiscord(httpsAgent);
-    }, 10000);
+  if (zamanlayiciBaslatildi) return;
+  zamanlayiciBaslatildi = true;
 
-    // Her 6 saatte bir çalıştır (6 * 60 * 60 * 1000 milisaniye)
-    const ALTI_SAAT = 6 * 60 * 60 * 1000;
-    setInterval(() => {
-        havaDurumlariniGonderDiscord(httpsAgent);
-    }, ALTI_SAAT);
-    
-    console.log("⏱️ [HAVA CRON] 81 il hava durumu zamanlayıcısı (6 saatte bir) aktif edildi.");
+  setTimeout(() => {
+    havaDurumlariniGonderDiscord(httpsAgent);
+  }, 10000);
+
+  const ALTI_SAAT = 6 * 60 * 60 * 1000;
+  setInterval(() => {
+    havaDurumlariniGonderDiscord(httpsAgent);
+  }, ALTI_SAAT);
+
+  console.log('⏱️ [HAVA CRON] 81 il hava durumu zamanlayıcısı (6 saatte bir) aktif edildi.');
 }
 
-module.exports = { baslatHavaDurumuZamanlayicisi };
+module.exports = { baslatHavaDurumuZamanlayicisi, havaDurumlariniGonderDiscord };

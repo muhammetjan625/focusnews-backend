@@ -30,10 +30,15 @@ const izinliKaynaklar = [
 
 const corsOptions = {
     origin: (origin, callback) => {
-        if (!origin || izinliKaynaklar.includes(origin) || process.env.CORS_ALLOW_ALL === 'true') {
+        if (!origin) {
             return callback(null, true);
         }
-        if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+        if (
+            izinliKaynaklar.includes(origin) ||
+            process.env.CORS_ALLOW_ALL === 'true' ||
+            origin.startsWith('http://localhost:') ||
+            origin.startsWith('http://127.0.0.1:')
+        ) {
             return callback(null, true);
         }
         return callback(null, true);
@@ -48,9 +53,9 @@ const corsOptions = {
 // ==========================================
 app.set('trust proxy', 1);
 app.use(cors(corsOptions));
-app.use(cors(corsOptions));
-app.options('/{*splat}', cors(corsOptions));
-app.use(express.json({ limit: '256kb' }));
+app.options('*', cors(corsOptions));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 // Evrensel Sağlık Kontrolü
 app.get('/health', (req, res) => {
