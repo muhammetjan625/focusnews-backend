@@ -1,2 +1,3 @@
-{"isim":"Discord Kanalı 1","url":"https://discord.com/api/webhooks/1564772265118277712/etttVybtcQnhGDXTZZlc_X3ePFTd-MEx27GsZvMvH4mp0YSzhyR8mMPrU_SIhm7kTYko","aktif":true,"eklenmeTarihi":"2026-11-27T11:28:29.353Z","_id":"cXrR5cdOS6X2U7HW"}
+{"isim":"Discord Kanalı 1","url":"https://discord.com/api/webhooks/1564772265118277712/etttVybtcQnhGDXTZZlc_X3ePFTd-MEx27GsZvMvH4mp0YSzhyR8mMPrU_SIhm7kTYko","aktif":true,"eklenmeTarihi":"2026-12-10T20:58:32.363Z","_id":"jWyDS24AZYDnUwNd"}
 {"$$indexCreated":{"fieldName":"url","unique":true,"sparse":false}}
+{"$$deleted":true,"_id":"jWyDS24AZYDnUwNd"}
