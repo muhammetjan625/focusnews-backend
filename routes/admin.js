@@ -8,14 +8,37 @@ const { dataDir } = require('../db');
 const haberleriCekVeKaydet = require('../utils/rssBot');
 const { sistemLogKaydet } = require('../services/logger');
 const { taramaZamanlayicisiniGuncelle } = require('../services/scheduler');
+const {
+    aktifWebhooksGetir,
+    discordWebhookGonder,
+    gecerliDiscordWebhookMu
+} = require('../utils/webhookHelper');
 
-const AUTH_SECRET = process.env.AUTH_SECRET || 'momonews-fallback-secret-degistir-2026';
+let FormData = null;
+try {
+    FormData = require('form-data');
+} catch {
+    FormData = null;
+}
+
+const RAW_AUTH_SECRET = process.env.AUTH_SECRET;
+if (!RAW_AUTH_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('AUTH_SECRET ortam değişkeni üretimde zorunludur.');
+    }
+    console.warn('⚠️ AUTH_SECRET tanımlı değil; yalnızca yerel geliştirme için geçici anahtar kullanılıyor.');
+}
+const AUTH_SECRET = RAW_AUTH_SECRET || 'momonews-dev-only-secret';
+
+const RESET_SECRET = process.env.RESET_SECRET || process.env.AUTH_SECRET || '';
 const ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASSWORD || '';
 
 const sifreliJsonYolu = path.join(dataDir, 'haberler_kilitli.json');
 const girisDenemeleri = new Map();
 const geciciKayitKodlari = new Map();
+
+let turetilmisAesKey = null;
 
 function guvenliLog(tip, mesaj, detay) {
     try {
@@ -35,7 +58,7 @@ setInterval(() => {
             geciciKayitKodlari.delete(kod);
         }
     }
-}, 60 * 1000);
+}, 60 * 1000).unref();
 
 function sabitZamanEsitMi(a, b) {
     const bufA = Buffer.from(String(a || ''), 'utf8');
@@ -104,7 +127,10 @@ function adminAuthGerekli(req, res, next) {
 }
 
 function anahtarTuret() {
-    return crypto.scryptSync(AUTH_SECRET, 'momonews-salt', 32);
+    if (!turetilmisAesKey) {
+        turetilmisAesKey = crypto.scryptSync(AUTH_SECRET, 'momonews-salt', 32);
+    }
+    return turetilmisAesKey;
 }
 
 function sifreliJsonaKaydet(kayit) {
@@ -148,50 +174,80 @@ function sifreliJsonaKaydet(kayit) {
     );
 }
 
-const envWebhooksGetir = () => {
-    const raw = process.env.DISCORD_WEBHOOK_URLS || process.env.DISCORD_WEBHOOK_URL || '';
-    return raw
-        .split(',')
-        .map((u) => u.trim())
-        .filter((u) => u.startsWith('http'));
-};
-
-const aktifWebhooksGetir = () => {
-    return new Promise((resolve) => {
-        global.discordWebhookVeritabani.find({ aktif: true }, (err, docs) => {
-            if (!err && docs && docs.length > 0) {
-                resolve(docs.map((d) => d.url));
-                return;
-            }
-            global.discordWebhookVeritabani.find({}, (errAll, allDocs) => {
-                if (!errAll && allDocs && allDocs.length > 0) {
-                    resolve(allDocs.map((d) => d.url));
-                    return;
-                }
-                resolve(envWebhooksGetir());
-            });
-        });
-    });
-};
-
 async function telegramMesajiGonder(metin) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const channelId = process.env.TELEGRAM_CHANNEL_ID;
     if (!token || !channelId) return false;
 
-    await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
-        chat_id: channelId,
-        text: metin
-    });
+    await axios.post(
+        `https://api.telegram.org/bot${token}/sendMessage`,
+        { chat_id: channelId, text: metin },
+        { timeout: 10000 }
+    );
     return true;
 }
 
+function base64GorselAyristir(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+        return null;
+    }
+    const match = dataUrl.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) return null;
+
+    const hamTip = match[1].toLowerCase().replace('jpeg', 'jpg').replace('+xml', '');
+    const uzanti = ['png', 'jpg', 'webp', 'gif'].includes(hamTip) ? hamTip : 'jpg';
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 8 * 1024 * 1024) return null;
+
+    return {
+        buffer,
+        dosyaAdi: `haber.${uzanti}`,
+        contentType: `image/${uzanti === 'jpg' ? 'jpeg' : uzanti}`
+    };
+}
+
+async function discordWebhookaHaberGonder(url, embedPayload, gorselDosya) {
+    if (!gecerliDiscordWebhookMu(url)) {
+        throw new Error('Geçersiz Discord webhook URL.');
+    }
+
+    if (gorselDosya && FormData) {
+        const form = new FormData();
+        const ekliEmbed = {
+            ...embedPayload.embeds[0],
+            image: { url: `attachment://${gorselDosya.dosyaAdi}` }
+        };
+        form.append(
+            'payload_json',
+            JSON.stringify({
+                content: embedPayload.content,
+                embeds: [ekliEmbed]
+            })
+        );
+        form.append('files[0]', gorselDosya.buffer, {
+            filename: gorselDosya.dosyaAdi,
+            contentType: gorselDosya.contentType
+        });
+
+        await axios.post(url, form, {
+            headers: {
+                ...form.getHeaders(),
+                'User-Agent': 'MomoNewsBot/1.0'
+            },
+            timeout: 15000
+        });
+        return;
+    }
+
+    await discordWebhookGonder(url, embedPayload, { timeout: 15000, maxRetry: 1 });
+}
+
 // ==========================================
-// 🔓 HERKESE AÇIK GİRİŞ, KAYIT & DOĞRULAMA ROTALARI
+// 🔓 HERKESE AÇIK GİRİŞ, KAYIT, SIFIRLAMA & DOĞRULAMA ROTALARI
 // ==========================================
 router.post('/login', (req, res) => {
     try {
-        const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
         const simdi = Date.now();
         const deneme = girisDenemeleri.get(ip);
 
@@ -232,7 +288,78 @@ router.post('/login', (req, res) => {
     }
 });
 
-// 1) Kayıt öncesi tek kullanımlık geçici kod üretir
+router.post('/sifre-sifirla', (req, res) => {
+    try {
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const kullaniciAdi = typeof req.body?.username === 'string'
+            ? req.body.username.trim().toLowerCase()
+            : typeof req.body?.kullaniciAdi === 'string'
+                ? req.body.kullaniciAdi.trim().toLowerCase()
+                : '';
+        const yeniSifre = typeof req.body?.yeniSifre === 'string'
+            ? req.body.yeniSifre
+            : typeof req.body?.password === 'string'
+                ? req.body.password
+                : '';
+        const resetKey = typeof req.body?.resetKey === 'string' ? req.body.resetKey.trim() : '';
+
+        if (!RESET_SECRET || !sabitZamanEsitMi(resetKey, RESET_SECRET)) {
+            return res.status(403).json({ success: false, error: 'Geçersiz sıfırlama anahtarı.' });
+        }
+
+        if (req.body?.kilidiSifirla === true && !kullaniciAdi && !yeniSifre) {
+            girisDenemeleri.delete(ip);
+            girisDenemeleri.delete(`user:${ip}`);
+            guvenliLog('AUTH_SIFIRLA', `Giriş deneme kilidi sıfırlandı (IP: ${ip})`);
+            return res.json({ success: true, message: 'Giriş deneme sayacı sıfırlandı.' });
+        }
+
+        if (!kullaniciAdi || !yeniSifre || yeniSifre.length < 6) {
+            return res.status(400).json({
+                success: false,
+                error: 'Kullanıcı adı ve en az 6 karakterlik yeni şifre zorunludur.'
+            });
+        }
+
+        if (kullaniciAdi === String(ADMIN_USER).trim().toLowerCase()) {
+            return res.status(400).json({
+                success: false,
+                error: 'Admin şifresi ortam değişkenlerindeki ADMIN_PASSWORD üzerinden güncellenir.'
+            });
+        }
+
+        if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.update !== 'function') {
+            return res.status(503).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
+        }
+
+        const yeniHash = sifreHashle(yeniSifre);
+        global.kullaniciVeritabani.update(
+            { kullaniciAdi },
+            { $set: { sifreHash: yeniHash, sifreGuncellemeTarihi: new Date().toISOString() } },
+            {},
+            (err, numAffected) => {
+                if (err) {
+                    return res.status(500).json({ success: false, error: err.message });
+                }
+                if (!numAffected) {
+                    return res.status(404).json({ success: false, error: 'Kullanıcı bulunamadı.' });
+                }
+
+                girisDenemeleri.delete(ip);
+                girisDenemeleri.delete(`user:${ip}`);
+                guvenliLog('SIFRE_SIFIRLA', `Kullanıcı şifresi sıfırlandı: ${kullaniciAdi}`);
+                return res.json({
+                    success: true,
+                    message: 'Şifre başarıyla sıfırlandı. Yeni şifrenizle giriş yapabilirsiniz.'
+                });
+            }
+        );
+    } catch (err) {
+        console.error('Şifre sıfırlama hatası:', err);
+        return res.status(500).json({ success: false, error: 'Şifre sıfırlanırken sunucu hatası oluştu.' });
+    }
+});
+
 router.post('/kayit-kod-olustur', (req, res) => {
     try {
         const adSoyad = typeof req.body?.adSoyad === 'string' ? req.body.adSoyad.trim() : '';
@@ -263,7 +390,6 @@ router.post('/kayit-kod-olustur', (req, res) => {
     }
 });
 
-// 2) Geçici kodu doğrulayıp anında siler ve veritabanına 'beklemede' olarak kaydeder
 router.post('/kayit-tamamla', (req, res) => {
     try {
         const kod = typeof req.body?.kod === 'string' ? req.body.kod.trim() : '';
@@ -280,8 +406,8 @@ router.post('/kayit-tamamla', (req, res) => {
             });
         }
 
-        if (!global.kullaniciVeritabani) {
-            return res.status(500).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
+        if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.findOne !== 'function') {
+            return res.status(503).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
         }
 
         global.kullaniciVeritabani.findOne({ kullaniciAdi: veri.kullaniciAdi }, (err, mevcut) => {
@@ -335,9 +461,19 @@ router.post('/kayit-tamamla', (req, res) => {
     }
 });
 
-// 3) Admin tarafından onaylanmış ('aktif') kullanıcının giriş yapması
 router.post('/kullanici-giris', (req, res) => {
     try {
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const simdi = Date.now();
+        const deneme = girisDenemeleri.get(`user:${ip}`);
+
+        if (deneme && deneme.kilitBitis > simdi) {
+            return res.status(429).json({
+                success: false,
+                error: 'Çok fazla hatalı giriş denemesi. Lütfen daha sonra tekrar deneyin.'
+            });
+        }
+
         const kullaniciAdi = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
         const sifre = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -345,8 +481,8 @@ router.post('/kullanici-giris', (req, res) => {
             return res.status(400).json({ success: false, error: 'Kullanıcı adı ve şifre zorunludur.' });
         }
 
-        if (!global.kullaniciVeritabani) {
-            return res.status(500).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
+        if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.findOne !== 'function') {
+            return res.status(503).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
         }
 
         global.kullaniciVeritabani.findOne({ kullaniciAdi }, (err, user) => {
@@ -354,6 +490,11 @@ router.post('/kullanici-giris', (req, res) => {
                 return res.status(500).json({ success: false, error: err.message });
             }
             if (!user || !sifreHashDogrula(sifre, user.sifreHash)) {
+                const yeniSayac = (deneme?.sayac || 0) + 1;
+                girisDenemeleri.set(`user:${ip}`, {
+                    sayac: yeniSayac,
+                    kilitBitis: yeniSayac >= 10 ? simdi + 15 * 60 * 1000 : 0
+                });
                 return res.status(401).json({ success: false, error: 'Kullanıcı adı veya şifre hatalı.' });
             }
             if (user.durum !== 'aktif') {
@@ -363,6 +504,7 @@ router.post('/kullanici-giris', (req, res) => {
                 });
             }
 
+            girisDenemeleri.delete(`user:${ip}`);
             const token = tokenUret(user.kullaniciAdi, 'kullanici');
             guvenliLog('KULLANICI_GIRIS', `Onaylı kullanıcı giriş yaptı: ${user.kullaniciAdi}`);
             return res.json({
@@ -389,7 +531,7 @@ router.get('/verify', adminAuthGerekli, (req, res) => {
 router.use(adminAuthGerekli);
 
 router.get('/kullanicilar', (req, res) => {
-    if (!global.kullaniciVeritabani) {
+    if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.find !== 'function') {
         return res.json({ success: true, kullanicilar: [] });
     }
     global.kullaniciVeritabani.find({}, { sifreHash: 0 }, (err, docs) => {
@@ -408,8 +550,8 @@ router.post('/kullanici-ekle', (req, res) => {
         if (!kullaniciAdi || !sifre) {
             return res.status(400).json({ success: false, error: 'Kullanıcı adı ve şifre zorunludur.' });
         }
-        if (!global.kullaniciVeritabani) {
-            return res.status(500).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
+        if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.findOne !== 'function') {
+            return res.status(503).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
         }
 
         global.kullaniciVeritabani.findOne({ kullaniciAdi }, (err, mevcut) => {
@@ -438,7 +580,7 @@ router.post('/kullanici-ekle', (req, res) => {
                         ekleyen: req.adminUser,
                         tarih: yeniKullanici.olusturmaTarihi
                     });
-                } catch { }
+                } catch {}
 
                 guvenliLog('KULLANICI_EKLE', `Admin kullanıcı ekledi (${durum}): ${kullaniciAdi}`);
                 return res.json({
@@ -456,59 +598,68 @@ router.post('/kullanici-ekle', (req, res) => {
                 });
             });
         });
-    } catch (e) {
+    } catch {
         return res.status(500).json({ success: false, error: 'Kullanıcı eklenirken hata oluştu.' });
     }
 });
 
 router.post('/kullanici-onayla', (req, res) => {
-    const { id, kullaniciAdi, durum = 'aktif' } = req.body || {};
-    const sorgu = id
-        ? { _id: id }
-        : kullaniciAdi
-            ? { kullaniciAdi: String(kullaniciAdi).trim().toLowerCase() }
-            : null;
+    try {
+        const rawId = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
+        const rawUser = typeof req.body?.kullaniciAdi === 'string'
+            ? req.body.kullaniciAdi.trim().toLowerCase()
+            : '';
+        const durum = req.body?.durum === 'beklemede' || req.body?.durum === 'engelli'
+            ? req.body.durum
+            : 'aktif';
 
-    if (!sorgu) {
-        return res.status(400).json({ success: false, error: 'Kullanıcı ID veya kullanıcı adı gerekli.' });
-    }
-    if (!global.kullaniciVeritabani) {
-        return res.status(500).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
-    }
-
-    const gecerliDurum = durum === 'beklemede' || durum === 'engelli' ? durum : 'aktif';
-
-    global.kullaniciVeritabani.update(
-        sorgu,
-        { $set: { durum: gecerliDurum, onayTarihi: new Date().toISOString(), onaylayan: req.adminUser } },
-        {},
-        (err, numAffected) => {
-            if (err) return res.status(500).json({ success: false, error: err.message });
-            if (numAffected === 0) return res.status(404).json({ success: false, error: 'Kullanıcı bulunamadı.' });
-            guvenliLog('KULLANICI_ONAY', `Kullanıcı durumu '${gecerliDurum}' yapıldı: ${id || kullaniciAdi}`);
-            res.json({ success: true, message: `Kullanıcı durumu '${gecerliDurum}' olarak güncellendi.` });
+        const sorgu = rawId ? { _id: rawId } : rawUser ? { kullaniciAdi: rawUser } : null;
+        if (!sorgu) {
+            return res.status(400).json({ success: false, error: 'Kullanıcı ID veya kullanıcı adı gerekli.' });
         }
-    );
+        if (!global.kullaniciVeritabani || typeof global.kullaniciVeritabani.update !== 'function') {
+            return res.status(503).json({ success: false, error: 'Kullanıcı veritabanı tanımlı değil.' });
+        }
+
+        global.kullaniciVeritabani.update(
+            sorgu,
+            { $set: { durum, onayTarihi: new Date().toISOString(), onaylayan: req.adminUser } },
+            {},
+            (err, numAffected) => {
+                if (err) return res.status(500).json({ success: false, error: err.message });
+                if (numAffected === 0) return res.status(404).json({ success: false, error: 'Kullanıcı bulunamadı.' });
+                guvenliLog('KULLANICI_ONAY', `Kullanıcı durumu '${durum}' yapıldı: ${rawId || rawUser}`);
+                return res.json({ success: true, message: `Kullanıcı durumu '${durum}' olarak güncellendi.` });
+            }
+        );
+    } catch (err) {
+        console.error('kullanici-onayla hatası:', err);
+        return res.status(500).json({ success: false, error: 'Sunucu hatası oluştu.' });
+    }
 });
 
 router.post('/haber-ekle', async (req, res) => {
-    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
-    const contentSnippet = typeof req.body.contentSnippet === 'string' ? req.body.contentSnippet.trim() : '';
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const contentSnippet = typeof req.body?.contentSnippet === 'string' ? req.body.contentSnippet.trim() : '';
     const source =
-        typeof req.body.source === 'string' && req.body.source.trim()
+        typeof req.body?.source === 'string' && req.body.source.trim()
             ? req.body.source.trim()
             : req.adminRol === 'kullanici'
                 ? req.adminUser
                 : 'MomoNews Özel';
     const category =
-        typeof req.body.category === 'string' && req.body.category.trim()
+        typeof req.body?.category === 'string' && req.body.category.trim()
             ? req.body.category.trim()
             : 'Gündem';
-    const imageUrl = typeof req.body.imageUrl === 'string' ? req.body.imageUrl.trim() : '';
-    const hamLink = typeof req.body.link === 'string' ? req.body.link.trim() : '';
+    const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : '';
+    const hamLink = typeof req.body?.link === 'string' ? req.body.link.trim() : '';
 
     if (!title) {
         return res.status(400).json({ success: false, error: 'Haber başlığı zorunludur.' });
+    }
+
+    if (!global.haberVeritabani || typeof global.haberVeritabani.insert !== 'function') {
+        return res.status(503).json({ success: false, error: 'Haber veritabanı tanımlı değil.' });
     }
 
     const benzersizLink =
@@ -535,8 +686,13 @@ router.post('/haber-ekle', async (req, res) => {
         }
 
         const kaydedilen = doc || yeniHaber;
-        sifreliJsonaKaydet(kaydedilen);
+        try {
+            sifreliJsonaKaydet(kaydedilen);
+        } catch (jsonErr) {
+            console.error('Haber şifreli JSON kayıt hatası:', jsonErr.message);
+        }
 
+        const gorselDosya = base64GorselAyristir(imageUrl);
         const webhookUrls = await aktifWebhooksGetir();
         const embedPayload = {
             content: `🚨 **MomoNews | ${category}**`,
@@ -547,7 +703,9 @@ router.post('/haber-ekle', async (req, res) => {
                     url: benzersizLink,
                     color: 2281454,
                     footer: { text: `Kaynak: ${source}` },
-                    ...(imageUrl && imageUrl.startsWith('http') ? { image: { url: imageUrl } } : {}),
+                    ...(!gorselDosya && imageUrl && imageUrl.startsWith('http')
+                        ? { image: { url: imageUrl } }
+                        : {}),
                     timestamp: kaydedilen.pubDate
                 }
             ]
@@ -555,9 +713,7 @@ router.post('/haber-ekle', async (req, res) => {
 
         for (const url of webhookUrls) {
             try {
-                await axios.post(url, embedPayload, {
-                    headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' }
-                });
+                await discordWebhookaHaberGonder(url, embedPayload, gorselDosya);
             } catch (e) {
                 console.error('Manuel haber Discord hatası:', e.message);
             }
@@ -576,6 +732,9 @@ router.post('/haber-ekle', async (req, res) => {
 });
 
 router.get('/webhooks', (req, res) => {
+    if (!global.discordWebhookVeritabani || typeof global.discordWebhookVeritabani.find !== 'function') {
+        return res.json({ success: true, webhooks: [] });
+    }
     global.discordWebhookVeritabani.find({}, (err, docs) => {
         if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({ success: true, webhooks: docs || [] });
@@ -583,11 +742,17 @@ router.get('/webhooks', (req, res) => {
 });
 
 router.post('/webhook-ekle', (req, res) => {
-    const isim = typeof req.body.isim === 'string' ? req.body.isim.trim() : '';
-    const url = typeof req.body.url === 'string' ? req.body.url.trim() : '';
+    const isim = typeof req.body?.isim === 'string' ? req.body.isim.trim() : '';
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
 
     if (!url || !isim) {
         return res.status(400).json({ success: false, error: 'İsim ve URL zorunludur.' });
+    }
+    if (!gecerliDiscordWebhookMu(url)) {
+        return res.status(400).json({ success: false, error: 'Geçerli bir Discord webhook URL girin.' });
+    }
+    if (!global.discordWebhookVeritabani || typeof global.discordWebhookVeritabani.insert !== 'function') {
+        return res.status(503).json({ success: false, error: 'Webhook veritabanı tanımlı değil.' });
     }
 
     const yeniHook = { isim, url, aktif: true, eklenmeTarihi: new Date().toISOString() };
@@ -602,23 +767,30 @@ router.post('/webhook-ekle', (req, res) => {
 });
 
 router.post('/webhook-sil', (req, res) => {
-    const { id, url } = req.body;
-    const sorgu = id ? { _id: id } : url ? { url: String(url).trim() } : null;
+    const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    const sorgu = id ? { _id: id } : url ? { url } : null;
     if (!sorgu) return res.status(400).json({ success: false, error: 'ID veya URL gerekli.' });
+    if (!global.discordWebhookVeritabani || typeof global.discordWebhookVeritabani.remove !== 'function') {
+        return res.status(503).json({ success: false, error: 'Webhook veritabanı tanımlı değil.' });
+    }
 
     global.discordWebhookVeritabani.remove(sorgu, {}, (err, numRemoved) => {
-        if (err || numRemoved === 0) return res.status(404).json({ success: false, error: 'Webhook bulunamadı.' });
+        if (err) return res.status(500).json({ success: false, error: err.message });
+        if (numRemoved === 0) return res.status(404).json({ success: false, error: 'Webhook bulunamadı.' });
         guvenliLog('WEBHOOK', `Discord webhook silindi (${id || url})`);
         res.json({ success: true, message: 'Webhook silindi.' });
     });
 });
 
 router.post('/webhook-test-gonder', async (req, res) => {
-    const { url } = req.body;
-    if (!url) return res.status(400).json({ success: false, error: 'Webhook URL gerekli.' });
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    if (!url || !gecerliDiscordWebhookMu(url)) {
+        return res.status(400).json({ success: false, error: 'Geçerli bir Discord webhook URL gerekli.' });
+    }
 
     try {
-        await axios.post(
+        await discordWebhookGonder(
             url,
             {
                 content: '🧪 **MomoNews | Admin Panelinden Canlı Test Mesajı**',
@@ -631,7 +803,7 @@ router.post('/webhook-test-gonder', async (req, res) => {
                     }
                 ]
             },
-            { headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' } }
+            { timeout: 12000, maxRetry: 0 }
         );
         guvenliLog('WEBHOOK_TEST', 'Admin panelinden manuel test gönderildi.');
         res.json({ success: true, message: 'Test mesajı gönderildi!' });
@@ -641,10 +813,19 @@ router.post('/webhook-test-gonder', async (req, res) => {
 });
 
 router.get('/ayarlar', (req, res) => {
+    if (!global.rssKaynakVeritabani || typeof global.rssKaynakVeritabani.find !== 'function') {
+        return res.json({
+            success: true,
+            bakimModu: Boolean(global.sistemBakimModunda),
+            taramaDakika: global.rssDakikaAraligi || 3,
+            kaynaklar: []
+        });
+    }
     global.rssKaynakVeritabani.find({}, (err, kaynaklar) => {
+        if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({
             success: true,
-            bakimModu: global.sistemBakimModunda || false,
+            bakimModu: Boolean(global.sistemBakimModunda),
             taramaDakika: global.rssDakikaAraligi || 3,
             kaynaklar: kaynaklar || []
         });
@@ -652,49 +833,86 @@ router.get('/ayarlar', (req, res) => {
 });
 
 router.get('/loglar', (req, res) => {
+    if (!global.logVeritabani || typeof global.logVeritabani.find !== 'function') {
+        return res.json({ success: true, loglar: [] });
+    }
     global.logVeritabani.find({}).sort({ tarih: -1 }).limit(100).exec((err, loglar) => {
+        if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({ success: true, loglar: loglar || [] });
     });
 });
 
 router.post('/loglar-temizle', (req, res) => {
-    global.logVeritabani.remove({}, { multi: true }, () => {
+    if (!global.logVeritabani || typeof global.logVeritabani.remove !== 'function') {
+        return res.json({ success: true, message: 'Loglar temizlendi.' });
+    }
+    global.logVeritabani.remove({}, { multi: true }, (err) => {
+        if (err) return res.status(500).json({ success: false, error: err.message });
         guvenliLog('SISTEM', 'Sistem logları temizlendi.');
         res.json({ success: true, message: 'Loglar temizlendi.' });
     });
 });
 
 router.post('/guncelle', (req, res) => {
-    const { bakimModu, taramaDakika, yeniKaynak, silinecekUrl } = req.body;
+    const { bakimModu, taramaDakika, yeniKaynak, silinecekUrl } = req.body || {};
     if (typeof bakimModu === 'boolean') global.sistemBakimModunda = bakimModu;
-    if (taramaDakika) {
-        global.rssDakikaAraligi = Number(taramaDakika);
-        taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
+    if (taramaDakika !== undefined) {
+        const dakika = Number(taramaDakika);
+        if (Number.isFinite(dakika) && dakika > 0) {
+            global.rssDakikaAraligi = dakika;
+            taramaZamanlayicisiniGuncelle(global.rssDakikaAraligi);
+        }
     }
-    if (yeniKaynak && yeniKaynak.url) {
+
+    const islemler = [];
+
+    if (yeniKaynak && yeniKaynak.url && global.rssKaynakVeritabani && typeof global.rssKaynakVeritabani.insert === 'function') {
         const formatliKaynak = {
             ...yeniKaynak,
             url: String(yeniKaynak.url).trim(),
             aktif: typeof yeniKaynak.aktif === 'boolean' ? yeniKaynak.aktif : true
         };
-        global.rssKaynakVeritabani.insert(formatliKaynak, () => { });
+        islemler.push(
+            new Promise((resolve, reject) => {
+                global.rssKaynakVeritabani.insert(formatliKaynak, (err) => (err ? reject(err) : resolve()));
+            })
+        );
     }
-    if (silinecekUrl) global.rssKaynakVeritabani.remove({ url: String(silinecekUrl).trim() }, {}, () => { });
-    res.json({ success: true, message: 'Güncellendi!' });
+
+    if (silinecekUrl && global.rssKaynakVeritabani && typeof global.rssKaynakVeritabani.remove === 'function') {
+        islemler.push(
+            new Promise((resolve, reject) => {
+                global.rssKaynakVeritabani.remove({ url: String(silinecekUrl).trim() }, {}, (err) => (err ? reject(err) : resolve()));
+            })
+        );
+    }
+
+    Promise.all(islemler)
+        .then(() => res.json({ success: true, message: 'Güncellendi!' }))
+        .catch((err) => res.status(500).json({ success: false, error: err.message || 'Güncelleme başarısız.' }));
 });
 
 router.post('/', async (req, res) => {
-    if (req.body.islem === 'rss-tetikle' || req.body.islem === 'rss-tetiketle') {
-        global.rssKaynakVeritabani.find({}, async (err, kaynaklar) => {
-            if (kaynaklar) await haberleriCekVeKaydet(kaynaklar);
-        });
+    if (req.body?.islem === 'rss-tetikle') {
+        if (global.rssKaynakVeritabani && typeof global.rssKaynakVeritabani.find === 'function') {
+            global.rssKaynakVeritabani.find({}, async (err, kaynaklar) => {
+                if (!err && Array.isArray(kaynaklar) && kaynaklar.length > 0) {
+                    try {
+                        await haberleriCekVeKaydet(kaynaklar);
+                    } catch (e) {
+                        console.error('Manuel RSS tetik hatası:', e.message);
+                    }
+                }
+            });
+        }
         return res.json({ success: true, message: 'Tarama tetiklendi!' });
     }
     res.status(400).json({ success: false });
 });
 
 router.post('/telegram-ozel-mesaj', async (req, res) => {
-    const { baslik, mesaj } = req.body;
+    const baslik = typeof req.body?.baslik === 'string' ? req.body.baslik.trim() : '';
+    const mesaj = typeof req.body?.mesaj === 'string' ? req.body.mesaj.trim() : '';
     if (!mesaj) return res.status(400).json({ success: false, error: 'Mesaj içeriği boş olamaz.' });
 
     try {
@@ -711,22 +929,28 @@ router.post('/telegram-ozel-mesaj', async (req, res) => {
 
 router.post('/ozel-mesaj-gonder', async (req, res) => {
     try {
-        const { baslik, mesaj, webhookId } = req.body;
+        const baslik = typeof req.body?.baslik === 'string' ? req.body.baslik.trim() : '';
+        const mesaj = typeof req.body?.mesaj === 'string' ? req.body.mesaj.trim() : '';
+        const webhookId = req.body?.webhookId;
         if (!mesaj) return res.status(400).json({ success: false, error: 'Mesaj boş olamaz.' });
 
         let hedefUrlLer = [];
-        if (webhookId && webhookId !== 'hepsi') {
+        if (webhookId && webhookId !== 'hepsi' && global.discordWebhookVeritabani && typeof global.discordWebhookVeritabani.findOne === 'function') {
             let secilenHook = await new Promise((resolve) => {
-                global.discordWebhookVeritabani.findOne({ _id: webhookId }, (err, doc) => resolve(doc));
+                global.discordWebhookVeritabani.findOne({ _id: webhookId }, (err, doc) => resolve(err ? null : doc));
             });
             if (!secilenHook) {
                 secilenHook = await new Promise((resolve) => {
-                    global.discordWebhookVeritabani.findOne({ url: webhookId }, (err, doc) => resolve(doc));
+                    global.discordWebhookVeritabani.findOne({ url: webhookId }, (err, doc) => resolve(err ? null : doc));
                 });
             }
-            if (secilenHook && secilenHook.url) hedefUrlLer.push(secilenHook.url);
-            else if (typeof webhookId === 'string' && webhookId.startsWith('http')) hedefUrlLer.push(webhookId);
-            else hedefUrlLer = await aktifWebhooksGetir();
+            if (secilenHook?.url && gecerliDiscordWebhookMu(secilenHook.url)) {
+                hedefUrlLer.push(secilenHook.url);
+            } else if (typeof webhookId === 'string' && gecerliDiscordWebhookMu(webhookId)) {
+                hedefUrlLer.push(webhookId);
+            } else {
+                hedefUrlLer = await aktifWebhooksGetir();
+            }
         } else {
             hedefUrlLer = await aktifWebhooksGetir();
         }
@@ -738,26 +962,26 @@ router.post('/ozel-mesaj-gonder', async (req, res) => {
             embeds: [
                 {
                     title: baslik || 'Özel Bildirim',
-                    description: mesaj,
+                    description: mesaj.slice(0, 1800),
                     color: 16776960,
                     timestamp: new Date().toISOString()
                 }
             ]
         };
 
+        let basarili = 0;
         for (const url of hedefUrlLer) {
             try {
-                await axios.post(url, embedPayload, {
-                    headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' }
-                });
+                await discordWebhookGonder(url, embedPayload, { timeout: 12000, maxRetry: 1 });
+                basarili++;
             } catch (err) {
                 console.error('Özel mesaj webhook hatası:', err.message);
             }
         }
 
-        guvenliLog('OZEL_MESAJ', 'Özel duyuru gönderildi.');
-        res.json({ success: true, message: 'Özel mesaj iletildi!' });
-    } catch (error) {
+        guvenliLog('OZEL_MESAJ', `Özel duyuru ${basarili}/${hedefUrlLer.length} kanala gönderildi.`);
+        res.json({ success: true, message: 'Özel mesaj iletildi!', delivered: basarili });
+    } catch {
         res.status(500).json({ success: false, error: 'Sunucu hatası oluştu.' });
     }
 });

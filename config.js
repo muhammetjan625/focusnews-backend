@@ -1,6 +1,7 @@
 const https = require('https');
 
-const PORT = Number(process.env.PORT) || 5000;
+const rawPort = Number(process.env.PORT);
+const PORT = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 5000;
 
 function platformTespitEt() {
     if (process.env.SERVER_PLATFORM) return process.env.SERVER_PLATFORM;
@@ -10,6 +11,12 @@ function platformTespitEt() {
     if (process.env.KOYEB_SERVICE_NAME) return 'Koyeb';
     if (process.env.NODE_ENV === 'production') return 'VPS / Custom Server';
     return 'Local';
+}
+
+function ilkProtoAl(headerVal, fallback = 'http') {
+    if (!headerVal || typeof headerVal !== 'string') return fallback;
+    const ilk = headerVal.split(',')[0].trim().toLowerCase();
+    return ilk === 'https' || ilk === 'http' ? ilk : fallback;
 }
 
 function apiUrlBul(req) {
@@ -26,7 +33,7 @@ function apiUrlBul(req) {
         return `https://${process.env.FLY_APP_NAME}.fly.dev`;
     }
     if (req && typeof req.get === 'function' && req.get('host')) {
-        const proto = req.get('x-forwarded-proto') || req.protocol || 'http';
+        const proto = ilkProtoAl(req.get('x-forwarded-proto'), req.protocol || 'http');
         return `${proto}://${req.get('host')}`;
     }
     if (process.env.NODE_ENV === 'production') {

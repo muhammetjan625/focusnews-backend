@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { aktifWebhooksGetir, discordWebhookGonder } = require('./utils/webhookHelper');
 
 const iller = [
   { isim: "Adana", lat: 37.0, lon: 35.32 },
@@ -96,45 +97,17 @@ function havaDurumuAciklama(code) {
   return 'Değişken';
 }
 
-function aktifWebhooklariGetir() {
-  return new Promise((resolve) => {
-    const db = global.discordWebhookVeritabani;
-    if (!db || typeof db.find !== 'function') {
-      resolve([]);
-      return;
-    }
-
-    db.find({ aktif: true }, (err, docs) => {
-      if (!err && Array.isArray(docs) && docs.length > 0) {
-        resolve(docs.map((d) => d.url).filter(Boolean));
-        return;
-      }
-      db.find({}, (errAll, allDocs) => {
-        if (errAll || !Array.isArray(allDocs)) {
-          resolve([]);
-          return;
-        }
-        const filtreli = allDocs
-          .filter((d) => d.aktif !== false && d.url)
-          .map((d) => d.url);
-        resolve(filtreli);
-      });
-    });
-  });
-}
-
 async function tekIlGetir(il) {
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${il.lat}&longitude=${il.lon}&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul`;
     const res = await axios.get(url, { timeout: 8000 });
     const current = res.data?.current;
-    if (!current || typeof current.temperature_2m !== 'number') {
-      return null;
-    }
+    if (!current || typeof current.temperature_2m !== 'number') return null;
     const sicaklik = Math.round(current.temperature_2m);
     const durum = havaDurumuAciklama(current.weather_code);
     return `📍 **${il.isim}**: ${sicaklik}°C (${durum})\n`;
-  } catch {
+  } catch (err) {
+    console.warn(`⚠️ [HAVA CRON] ${il.isim} alınamadı:`, err.message);
     return null;
   }
 }
@@ -143,14 +116,14 @@ async function havaDurumlariniGonderDiscord(httpsAgent) {
   try {
     console.log('🌤️ [HAVA CRON] 81 il hava durumu verileri toplanıyor...');
 
-    const webhookUrls = await aktifWebhooklariGetir();
+    const webhookUrls = await aktifWebhooksGetir();
     if (webhookUrls.length === 0) {
       console.log('⚠️ [HAVA CRON] Kayıtlı aktif Discord webhook bulunamadı.');
       return;
     }
 
     const satirlar = [];
-    const grupBoyutu = 10;
+    const grupBoyutu = 5;
 
     for (let i = 0; i < iller.length; i += grupBoyutu) {
       const grup = iller.slice(i, i + grupBoyutu);
@@ -158,11 +131,11 @@ async function havaDurumlariniGonderDiscord(httpsAgent) {
       for (const satir of sonuclar) {
         if (satir) satirlar.push(satir);
       }
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 350));
     }
 
-    if (satirlar.length === 0) {
-      console.log('⚠️ [HAVA CRON] Hiçbir il için hava durumu verisi alınamadı.');
+    if (satirlar.length < 20) {
+      console.log(`⚠️ [HAVA CRON] Yetersiz il verisi (${satirlar.length}/81), rapor atlandı.`);
       return;
     }
 
@@ -180,18 +153,7 @@ async function havaDurumlariniGonderDiscord(httpsAgent) {
     for (const url of webhookUrls) {
       for (const parca of raporParcalari) {
         try {
-          await axios.post(
-            url,
-            { content: parca },
-            {
-              httpsAgent,
-              timeout: 10000,
-              headers: {
-                'Content-Type': 'application/json',
-                'User-Agent': 'MomoNewsBot/1.0'
-              }
-            }
-          );
+          await discordWebhookGonder(url, { content: parca }, { httpsAgent, timeout: 10000, maxRetry: 1 });
           await new Promise((resolve) => setTimeout(resolve, 750));
         } catch (err) {
           console.error('Hava durumu webhook gönderim hatası:', err.message);
@@ -212,12 +174,12 @@ function baslatHavaDurumuZamanlayicisi(httpsAgent) {
   zamanlayiciBaslatildi = true;
 
   setTimeout(() => {
-    havaDurumlariniGonderDiscord(httpsAgent);
+    havaDurumlariniGonderDiscord(httpsAgent).catch((e) => console.error('❌ [HAVA CRON] İlk tetik hatası:', e.message));
   }, 10000);
 
   const ALTI_SAAT = 6 * 60 * 60 * 1000;
   setInterval(() => {
-    havaDurumlariniGonderDiscord(httpsAgent);
+    havaDurumlariniGonderDiscord(httpsAgent).catch((e) => console.error('❌ [HAVA CRON] Periyodik tetik hatası:', e.message));
   }, ALTI_SAAT);
 
   console.log('⏱️ [HAVA CRON] 81 il hava durumu zamanlayıcısı (6 saatte bir) aktif edildi.');

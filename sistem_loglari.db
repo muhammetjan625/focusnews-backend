@@ -5,9 +5,11 @@
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:45:58.981Z","_id":"9PntnpsBi0Udh5Oi"}
 {"tip":"SIFRE_SIFIRLA","mesaj":"Kullanıcı şifresi sıfırlandı: momo","detay":{},"tarih":"2026-12-10T20:45:52.258Z","_id":"Bw8x72U5H0rqJJQn"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:58:19.498Z","_id":"C159GJh12UvgRfRN"}
+{"tip":"WEBHOOK","mesaj":"Yeni Discord webhook eklendi: dc3","detay":{},"tarih":"2026-12-12T17:28:41.487Z","_id":"DTS02UHoxXY4mIh0"}
 {"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: admin","detay":{},"tarih":"2026-12-10T20:51:53.476Z","_id":"EreXsVjawTu4I8EX"}
 {"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-12-10T20:58:42.939Z","_id":"G4mypAtSQbhpxSV9"}
 {"tip":"KULLANICI_EKLE","mesaj":"Admin kullanıcı ekledi (aktif): muhammetjan","detay":{},"tarih":"2026-12-10T20:52:34.560Z","_id":"H26ziETdchpUrsl1"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-12-12T17:28:57.129Z","_id":"JsrIcosTwSVD8co9"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:57:45.864Z","_id":"LdTGki0hAOBBZwgE"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:57:48.542Z","_id":"Lwuf6oXtYzs9h8Ze"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:49:15.746Z","_id":"OgAO4OwZUPiYjtMT"}
@@ -17,11 +19,17 @@
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:57:36.330Z","_id":"XGCBBYGbUuYUlRlC"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:46:28.766Z","_id":"Ye5HT7km3bQWkVDC"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:45:55.395Z","_id":"bYoPGGCz2k7kCvav"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-12-12T18:29:35.355Z","_id":"bcUzyAGLdn6c0eLk"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:50:32.929Z","_id":"enM3yj8GPby9LYu9"}
+{"tip":"WEBHOOK","mesaj":"Discord webhook silindi (jWyDS24AZYDnUwNd)","detay":{},"tarih":"2026-12-10T20:59:43.090Z","_id":"fddnPzi4wVe6hAQQ"}
 {"tip":"SIFRE_SIFIRLA","mesaj":"Kullanıcı şifresi sıfırlandı: momo","detay":{},"tarih":"2026-12-10T20:49:09.394Z","_id":"ngVetxEYzgXssPc5"}
 {"tip":"WEBHOOK","mesaj":"Discord webhook silindi (cXrR5cdOS6X2U7HW)","detay":{},"tarih":"2026-12-10T20:52:44.717Z","_id":"o6Z3wmJ8MB9NmnAM"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:46:35.825Z","_id":"q0yD26zuzQHRHvM6"}
 {"tip":"SISTEM","mesaj":"Sistem logları temizlendi.","detay":{},"tarih":"2026-11-28T19:33:45.714Z","_id":"sTMvLEHbotkXoCNV"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:46:33.106Z","_id":"uptYlUsDXPBXByJo"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-12-12T18:23:35.354Z","_id":"xGzx7mYTKRxOmK05"}
 {"tip":"AUTH_HATA","mesaj":"Başarısız admin giriş denemesi (IP: 127.0.0.1)","detay":{},"tarih":"2026-12-10T20:57:49.983Z","_id":"xlJZzZDtjn2Xrmpo"}
-{"tip":"WEBHOOK","mesaj":"Discord webhook silindi (jWyDS24AZYDnUwNd)","detay":{},"tarih":"2026-12-10T20:59:43.090Z","_id":"fddnPzi4wVe6hAQQ"}
+{"tip":"RSS_PARSE_HATA","mesaj":"Kaynak çekilemedi: Anadolu Ajansi","detay":{"url":"https://www.aa.com.tr/tr/rss/default?cat=ekonomi","error":"getaddrinfo ENOTFOUND www.aa.com.tr"},"tarih":"2026-12-19T07:27:06.639Z","_id":"afi8NWHgJarq4R5g"}
+{"tip":"AUTH_GIRIS","mesaj":"Admin giriş yaptı: MOMO","detay":{},"tarih":"2026-12-19T09:23:51.259Z","_id":"UskWxwMHXHzF5nZG"}
+{"tip":"WEBHOOK_TEST","mesaj":"Admin panelinden manuel test gönderildi.","detay":{},"tarih":"2026-12-19T12:00:55.374Z","_id":"eqWJwlVMOTK0ZCSU"}
+{"tip":"OZEL_MESAJ","mesaj":"Özel duyuru gönderildi.","detay":{},"tarih":"2026-12-19T12:01:17.837Z","_id":"Vlht6cnYGIcX7uRq"}

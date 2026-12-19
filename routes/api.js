@@ -2,47 +2,28 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const { sistemLogKaydet } = require('../services/logger');
-
-const envWebhooksGetir = () => {
-    const raw = process.env.DISCORD_WEBHOOK_URLS || process.env.DISCORD_WEBHOOK_URL || '';
-    return raw
-        .split(',')
-        .map((u) => u.trim())
-        .filter((u) => u.startsWith('http'));
-};
-
-const aktifWebhooksGetir = () => {
-    return new Promise((resolve) => {
-        global.discordWebhookVeritabani.find({ aktif: true }, (err, docs) => {
-            if (!err && docs && docs.length > 0) {
-                resolve(docs.map((d) => d.url));
-                return;
-            }
-            global.discordWebhookVeritabani.find({}, (errAll, allDocs) => {
-                if (!errAll && allDocs && allDocs.length > 0) {
-                    resolve(allDocs.map((d) => d.url));
-                    return;
-                }
-                resolve(envWebhooksGetir());
-            });
-        });
-    });
-};
+const { aktifWebhooksGetir, discordWebhookGonder } = require('../utils/webhookHelper');
 
 router.get('/haberler', (req, res) => {
-    global.haberVeritabani.find({}).sort({ pubDate: -1 }).limit(60).exec((err, docs) => {
+    const db = global.haberVeritabani;
+    if (!db || typeof db.find !== 'function') {
+        return res.status(503).json({ success: false, error: 'Haber veritabanı hazır değil.' });
+    }
+
+    const limit = Math.min(Math.max(Number(req.query.limit) || 60, 1), 150);
+    db.find({}).sort({ pubDate: -1 }).limit(limit).exec((err, docs) => {
         if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({
             success: true,
-            count: docs.length,
-            bakimModu: global.sistemBakimModunda || false,
-            data: docs
+            count: Array.isArray(docs) ? docs.length : 0,
+            bakimModu: Boolean(global.sistemBakimModunda),
+            data: Array.isArray(docs) ? docs : []
         });
     });
 });
 
 router.post('/geribildirim', async (req, res) => {
-    const mesaj = typeof req.body.mesaj === 'string' ? req.body.mesaj.trim() : '';
+    const mesaj = typeof req.body?.mesaj === 'string' ? req.body.mesaj.trim() : '';
     if (!mesaj) return res.status(400).json({ success: false, error: 'Mesaj boş olamaz.' });
 
     const webhookUrls = await aktifWebhooksGetir();
@@ -51,23 +32,25 @@ router.post('/geribildirim', async (req, res) => {
         embeds: [
             {
                 title: 'Görüş / Öneri / Hata',
-                description: mesaj,
+                description: mesaj.slice(0, 1800),
                 color: 3447003,
                 timestamp: new Date().toISOString()
             }
         ]
     };
 
+    let basarili = 0;
     for (const url of webhookUrls) {
         try {
-            await axios.post(url, embedPayload, {
-                headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' }
-            });
-        } catch (e) {}
+            await discordWebhookGonder(url, embedPayload, { timeout: 10000 });
+            basarili++;
+        } catch (e) {
+            console.error('Geri bildirim webhook hatası:', e.message);
+        }
     }
 
-    sistemLogKaydet('GERIBILDIRIM', 'Yeni geri bildirim Discord kanallarına iletildi.');
-    res.json({ success: true });
+    sistemLogKaydet('GERIBILDIRIM', `Geri bildirim ${basarili}/${webhookUrls.length} Discord kanalına iletildi.`);
+    res.json({ success: true, delivered: basarili });
 });
 
 router.get('/test-webhook', async (req, res) => {
@@ -97,11 +80,11 @@ router.get('/test-webhook', async (req, res) => {
     let basariliSayisi = 0;
     for (const url of webhookUrls) {
         try {
-            await axios.post(url, embedPayload, {
-                headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (1.0)' }
-            });
+            await discordWebhookGonder(url, embedPayload, { timeout: 10000 });
             basariliSayisi++;
-        } catch (e) {}
+        } catch (e) {
+            console.error('Test webhook hatası:', e.message);
+        }
     }
 
     res.json({
@@ -111,25 +94,46 @@ router.get('/test-webhook', async (req, res) => {
     });
 });
 
-// Frontend sistem hata raporlama endpoint'i
 router.post('/sistem-hatasi', async (req, res) => {
-    const { hataMesaji, konum, zaman } = req.body;
+    const { hataMesaji, konum, zaman } = req.body || {};
+    const guvenliHata = String(hataMesaji || 'Bilinmeyen hata').slice(0, 800);
+    const guvenliKonum = String(konum || 'Bilinmiyor').slice(0, 200);
+    const zamanEtiketi = zaman || new Date().toISOString();
+
+    sistemLogKaydet('FRONTEND_HATA', `Frontend hatası: ${guvenliHata}`, { konum: guvenliKonum });
+
+    const webhookUrls = await aktifWebhooksGetir();
+    for (const url of webhookUrls) {
+        try {
+            await discordWebhookGonder(url, {
+                content: '🚨 **MomoNews | Frontend Hata Raporu**',
+                embeds: [
+                    {
+                        title: 'İstemci Hatası',
+                        description: `**Konum:** ${guvenliKonum}\n**Hata:** \`${guvenliHata.replace(/`/g, '')}\``,
+                        color: 15158332,
+                        timestamp: new Date().toISOString()
+                    }
+                ]
+            }, { timeout: 8000, maxRetry: 0 });
+        } catch (err) {
+            console.error('Sistem hatası Discord bildirimi başarısız:', err.message);
+        }
+    }
+
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const channelId = process.env.TELEGRAM_CHANNEL_ID;
-
-    sistemLogKaydet('FRONTEND_HATA', `Frontend hatası: ${hataMesaji}`, { konum });
-
     if (token && channelId) {
         try {
-            const guvenliHata = String(hataMesaji || 'Bilinmeyen hata').replace(/[`_*[\]()~>#+=|{}.!-]/g, '');
-            const guvenliKonum = String(konum || 'Bilinmiyor').replace(/[`_*[\]()~>#+=|{}.!-]/g, '');
-            const mesaj = `🚨 MomoNews | Frontend Hata Raporu\n\n📍 Konum: ${guvenliKonum}\n❌ Hata: ${guvenliHata}\n🕒 Zaman: ${zaman || new Date().toISOString()}`;
-
-            await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
-                chat_id: channelId,
-                text: mesaj
-            });
-        } catch (err) {}
+            const mesaj = `🚨 MomoNews | Frontend Hata Raporu\n\n📍 Konum: ${guvenliKonum}\n❌ Hata: ${guvenliHata}\n🕒 Zaman: ${zamanEtiketi}`;
+            await axios.post(
+                `https://api.telegram.org/bot${token}/sendMessage`,
+                { chat_id: channelId, text: mesaj },
+                { timeout: 8000 }
+            );
+        } catch (err) {
+            console.error('Sistem hatası Telegram bildirimi başarısız:', err.message);
+        }
     }
 
     res.json({ success: true });
